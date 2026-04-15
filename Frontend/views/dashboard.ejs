@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+    <title>Register</title>
+    <link rel="stylesheet" href="/style.css">
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;500;600&display=swap" rel="stylesheet">
+</head>
+
+<body>
+    <div class="container">
+        <h2>Your Tasks</h2>
+
+        <form id="taskForm">
+            <input type="text" id="taskInput" placeholder="Enter task..." />
+            <button type="submit">Add Task</button>
+        </form>
+
+        <ul id="taskList"></ul>
+
+        <button class="logout" onclick="logout()">Logout</button>
+    </div>
+
+    <script>
+        async function fetchTasks() {
+            const res = await fetch('/tasks');
+            const tasks = await res.json();
+
+            const list = document.getElementById('taskList');
+            list.innerHTML = '';
+
+            tasks.forEach(task => {
+                const li = document.createElement('li');
+
+                li.innerHTML = `
+        <div style="display:flex; align-items:center; gap:10px;">
+            <input type="checkbox" 
+                ${task.completed ? "checked" : ""} 
+                onchange="toggleTask(${task.id})" />
+
+            <span style="${task.completed ? 'text-decoration: line-through; opacity:0.6;' : ''}">
+                ${task.title}
+            </span>
+        </div>
+
+        <div class="actions">
+            <button onclick="editTask(${task.id})">Edit</button>
+            <button onclick="deleteTask(${task.id})">Delete</button>
+        </div>
+    `;
+
+                list.appendChild(li);
+            });
+        }
+
+        document.getElementById('taskForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+
+            const title = document.getElementById('taskInput').value;
+
+            await fetch('/tasks', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ title })
+            });
+
+            document.getElementById('taskInput').value = '';
+            fetchTasks();
+        });
+
+        async function deleteTask(id) {
+            await fetch(`/tasks/${id}`, { method: 'DELETE' });
+            fetchTasks();
+        }
+
+        async function editTask(id) {
+            const newTitle = prompt("Edit task:");
+            if (!newTitle) return;
+
+            await fetch(`/tasks/${id}`, {
+                method: 'PUT',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ title: newTitle })
+            });
+
+            fetchTasks();
+        }
+        async function toggleTask(id) {
+            await fetch(`/tasks/${id}/toggle`, {
+                method: 'PATCH'
+            });
+
+            fetchTasks();
+        }
+
+        async function logout() {
+            await fetch('/logout');
+            window.location.href = '/login';
+        }
+
+        fetchTasks();
+    </script>
+</body>
